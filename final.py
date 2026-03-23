@@ -5,6 +5,7 @@ pygame.init()
 
 # screen is a Surface (to render game onto).
 # set_mode returns a Surface.
+pygame.display.set_caption("Super Tennis")
 screen = pygame.display.set_mode((800, 600))
 screen_rect = pygame.Rect(0, 0, 800, 600)
 
@@ -26,11 +27,10 @@ ball.center = (400, 300)
 ball_vx = 7
 ball_vy = 7
 
-# Load images
+# Load images.
 court = pygame.image.load("TennisCourt.png").convert()
-# ball_sprite = pygame.image.load("TennisBall.png").convert_alpha()
 ball_sprite = pygame.image.load("TennisBallMagenta.png").convert()
-ball_sprite.set_colorkey(pygame.Color(255,0,255))
+ball_sprite.set_colorkey(pygame.Color(255, 0, 255))
 
 left_pad_sprite_1 = pygame.image.load("paddle_1.png").convert_alpha()
 left_pad_sprite_2 = pygame.image.load("paddle_2.png").convert_alpha()
@@ -52,7 +52,7 @@ while running:
 
     # -------------- UPDATE THE GAME HERE -----------------
 
-    # Tick down timers
+    # Tick down timers.
     left_pad_anim_countdown -= dt
     right_pad_anim_countdown -= dt
 
@@ -86,16 +86,16 @@ while running:
     # 2. If ball hits paddles, bounce horizontally.
     if ball.colliderect(left_pad):
         ball_vx = -ball_vx
-        left_pad_anim_countdown = 100 # start animation timer
+        left_pad_anim_countdown = 100 # Start animation timer.
     if ball.colliderect(right_pad):
         ball_vx = -ball_vx
-        right_pad_anim_countdown = 100 # start animation timer
+        right_pad_anim_countdown = 100 # Start animation timer.
 
     # 3. If ball hits left or right edges, respawn at center.
     if ball.left <= screen_rect.left or ball.right >= screen_rect.right:
         ball.center = (400, 300)
 
-    # Draw court
+    # Draw court.
     screen.blit(court, screen_rect)
 
     # Draw left pad.

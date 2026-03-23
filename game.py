@@ -5,10 +5,13 @@ pygame.init()
 
 # screen is a Surface (to render game onto).
 # set_mode returns a Surface.
+pygame.display.set_caption("Super Tennis")
 screen = pygame.display.set_mode((800, 600))
 screen_rect = pygame.Rect(0, 0, 800, 600)
 
 clock = pygame.time.Clock()
+
+dt = 0
 
 running = True
 
@@ -24,6 +27,19 @@ ball.center = (400, 300)
 ball_vx = 7
 ball_vy = 7
 
+# Load images.
+court = pygame.image.load("TennisCourt.png").convert()
+ball_sprite = pygame.image.load("TennisBallMagenta.png").convert()
+ball_sprite.set_colorkey(pygame.Color(255, 0, 255))
+
+left_pad_sprite_1 = pygame.image.load("paddle_1.png").convert_alpha()
+left_pad_sprite_2 = pygame.image.load("paddle_2.png").convert_alpha()
+left_pad_anim_countdown = 0
+
+right_pad_sprite_1 = pygame.image.load("paddle_3.png").convert_alpha()
+right_pad_sprite_2 = pygame.image.load("paddle_4.png").convert_alpha()
+right_pad_anim_countdown = 0
+
 # Main game loop. Runs 60 times per second.
 while running:
     # Poll for events. Iterate through every event in the queue.
@@ -35,6 +51,11 @@ while running:
     screen.fill("black")
 
     # -------------- UPDATE THE GAME HERE -----------------
+
+    # Tick down timers.
+    left_pad_anim_countdown -= dt
+    right_pad_anim_countdown -= dt
+
     # Get state of keys.
     keys = pygame.key.get_pressed()
 
@@ -63,27 +84,40 @@ while running:
         ball_vy = -ball_vy
 
     # 2. If ball hits paddles, bounce horizontally.
-    if ball.colliderect(left_pad) or ball.colliderect(right_pad):
+    if ball.colliderect(left_pad):
         ball_vx = -ball_vx
+        left_pad_anim_countdown = 100 # Start animation timer.
+    if ball.colliderect(right_pad):
+        ball_vx = -ball_vx
+        right_pad_anim_countdown = 100 # Start animation timer.
 
     # 3. If ball hits left or right edges, respawn at center.
     if ball.left <= screen_rect.left or ball.right >= screen_rect.right:
         ball.center = (400, 300)
 
+    # Draw court.
+    screen.blit(court, screen_rect)
+
     # Draw left pad.
-    pygame.draw.rect(screen, "white", left_pad)
+    if left_pad_anim_countdown > 0:
+        screen.blit(left_pad_sprite_2, left_pad)
+    else:
+        screen.blit(left_pad_sprite_1, left_pad)
 
     # Draw right pad.
-    pygame.draw.rect(screen, "white", right_pad)
+    if right_pad_anim_countdown > 0:
+        screen.blit(right_pad_sprite_2, right_pad)
+    else:
+        screen.blit(right_pad_sprite_1, right_pad)
 
     # Draw ball.
-    pygame.draw.circle(screen, "white", ball.center, 8)
+    screen.blit(ball_sprite, ball)
     # -----------------------------------------------------
     
     # Flip display to render the new frame.
     pygame.display.flip()
 
     # Limit framerate to 60 FPS.
-    clock.tick(60)
+    dt = clock.tick(60)
 
 pygame.quit()
