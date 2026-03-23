@@ -15,30 +15,74 @@ dt = 0
 
 running = True
 
-# Create hitboxes for paddles.
-left_pad = pygame.Rect(50, 255, 8, 90)
-right_pad = pygame.Rect(750, 255, 8, 90)
+class Ball:
+    def __init__(self):
+        # Set initial size and position of hitbox.
+        self.rect = pygame.Rect(0, 0, 16, 16)
+        self.rect.center = (400, 300)
+        # Set the ball's velocity.
+        self.vx = 7
+        self.vy = 7
+        # Set the ball's sprite.
+        self.sprite = pygame.image.load("TennisBallMagenta.png").convert()
+        self.sprite.set_colorkey(pygame.Color(255, 0, 255))
 
-# Create ball hitbox (as rectangle) and set it to center of the screen.
-ball = pygame.Rect(0, 0, 16, 16)
-ball.center = (400, 300)
+    def move(self):
+        self.rect.move_ip(self.vx, self.vy)
 
-# Set ball velocity.
-ball_vx = 7
-ball_vy = 7
+    def bounce(self) -> None:
+        if self.rect.top <= screen_rect.top or self.rect.bottom >= screen_rect.bottom:
+            self.vy = -self.vy
 
-# Load images.
+    def respawn(self) -> None:
+        if self.rect.left <= screen_rect.left or self.rect.right >= screen_rect.right:
+            self.rect.center = (400, 300)
+
+    def draw(self) -> None:
+        screen.blit(self.sprite, self.rect)
+
+class Paddle:
+    # Constructor for racket.
+    def __init__(self, x: int, sprite_0_name: str, sprite_1_name: str) -> None:
+        # Create hitbox with initial x position.
+        self.rect = pygame.Rect(x, 255, 8, 90)
+        # Load animation sprites.
+        self.sprite_0 = pygame.image.load(sprite_0_name).convert_alpha()
+        self.sprite_1 = pygame.image.load(sprite_1_name).convert_alpha()
+        # Start animation timer.
+        self.animation_timer = 0
+
+    # Function to update the animation counter.
+    def update_anim(self) -> None:
+        self.animation_timer -= dt
+
+    def clamp(self) -> None:
+        self.rect.clamp_ip(screen_rect)
+
+    def move(self, y: int) -> None:
+        self.rect.move_ip(0, y)
+    
+    def hit_ball(self, ball: Ball) -> None:
+        if self.rect.colliderect(ball.rect):
+            ball.vx = -ball.vx
+            # Start animation timer.
+            self.animation_timer = 100
+    
+    def draw(self) -> None:
+        if self.animation_timer > 0:
+            screen.blit(self.sprite_1, self.rect)
+        else:
+            screen.blit(self.sprite_0, self.rect)
+
+# Create rackets.
+left_pad = Paddle(50, "paddle_1.png", "paddle_2.png")
+right_pad = Paddle(750, "paddle_3.png", "paddle_4.png")
+
+# Create ball.
+ball = Ball()
+
+# Load background.
 court = pygame.image.load("TennisCourt.png").convert()
-ball_sprite = pygame.image.load("TennisBallMagenta.png").convert()
-ball_sprite.set_colorkey(pygame.Color(255, 0, 255))
-
-left_pad_sprite_1 = pygame.image.load("paddle_1.png").convert_alpha()
-left_pad_sprite_2 = pygame.image.load("paddle_2.png").convert_alpha()
-left_pad_anim_countdown = 0
-
-right_pad_sprite_1 = pygame.image.load("paddle_3.png").convert_alpha()
-right_pad_sprite_2 = pygame.image.load("paddle_4.png").convert_alpha()
-right_pad_anim_countdown = 0
 
 # Main game loop. Runs 60 times per second.
 while running:
@@ -53,65 +97,44 @@ while running:
     # -------------- UPDATE THE GAME HERE -----------------
 
     # Tick down timers.
-    left_pad_anim_countdown -= dt
-    right_pad_anim_countdown -= dt
+    left_pad.update_anim()
+    right_pad.update_anim()
 
     # Get state of keys.
     keys = pygame.key.get_pressed()
 
-    # Move left pad.
+    # Move left racket.
     if keys[pygame.K_w]:
-        left_pad.move_ip(0, -10)
+        left_pad.move(-10)
     if keys[pygame.K_s]:
-        left_pad.move_ip(0, 10)
+        left_pad.move(10)
 
-    # Move right pad.
+    # Move right racket.
     if keys[pygame.K_UP]:
-        right_pad.move_ip(0, -10)
+        right_pad.move(-10)
     if keys[pygame.K_DOWN]:
-        right_pad.move_ip(0, 10)
+        right_pad.move(10)
 
-    # Clamp paddles.
-    left_pad.clamp_ip(screen_rect)
-    right_pad.clamp_ip(screen_rect)
+    # Clamp rackets.
+    left_pad.clamp()
+    right_pad.clamp()
 
     # Move ball each frame.
-    ball.move_ip(ball_vx, ball_vy)
+    ball.move()
 
-    # EXECUTE BALL COLLISIONS
-    # 1. If ball hits top or bottom edges, bounce vertically.
-    if ball.top <= screen_rect.top or ball.bottom >= screen_rect.bottom:
-        ball_vy = -ball_vy
-
-    # 2. If ball hits paddles, bounce horizontally.
-    if ball.colliderect(left_pad):
-        ball_vx = -ball_vx
-        left_pad_anim_countdown = 100 # Start animation timer.
-    if ball.colliderect(right_pad):
-        ball_vx = -ball_vx
-        right_pad_anim_countdown = 100 # Start animation timer.
-
-    # 3. If ball hits left or right edges, respawn at center.
-    if ball.left <= screen_rect.left or ball.right >= screen_rect.right:
-        ball.center = (400, 300)
+    # Execute ball and racket collisions.
+    ball.bounce()
+    left_pad.hit_ball(ball)
+    right_pad.hit_ball(ball)
+    ball.respawn()
 
     # Draw court.
     screen.blit(court, screen_rect)
 
-    # Draw left pad.
-    if left_pad_anim_countdown > 0:
-        screen.blit(left_pad_sprite_2, left_pad)
-    else:
-        screen.blit(left_pad_sprite_1, left_pad)
-
-    # Draw right pad.
-    if right_pad_anim_countdown > 0:
-        screen.blit(right_pad_sprite_2, right_pad)
-    else:
-        screen.blit(right_pad_sprite_1, right_pad)
-
-    # Draw ball.
-    screen.blit(ball_sprite, ball)
+    # Draw rackets and ball.
+    left_pad.draw()
+    right_pad.draw()
+    ball.draw()
     # -----------------------------------------------------
     
     # Flip display to render the new frame.
